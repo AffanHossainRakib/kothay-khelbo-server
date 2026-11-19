@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "description": "Kothay Khelbo API: turf and court booking marketplace for Dhaka",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsup",
+    "vercel-build": "pnpm build",
     "start": "node dist/server.js",
     "test": "tsx --test \"test/**/*.test.ts\"",
     "lint": "biome lint .",
