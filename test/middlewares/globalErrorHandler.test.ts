@@ -3,9 +3,8 @@ import { test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import config from "../../src/config";
-// import { AppError } from "../../src/errors/AppError";
-import { globalErrorHandler } from "../../src/middlewares/globalErrorHandler";
 import { AppError } from "../../src/errors/AppError";
+import { globalErrorHandler } from "../../src/middlewares/globalErrorHandler";
 
 // Minimal stand-in for Express's res: records the status and JSON body.
 const run = (err: unknown) => {
