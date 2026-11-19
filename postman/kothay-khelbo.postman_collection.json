@@ -1,0 +1,73 @@
+{
+  "info": {
+    "_postman_id": "dda5d49c-03c4-42de-b192-c668700e0038",
+    "name": "Kothay Khelbo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "45904896"
+  },
+  "item": [
+    {
+      "name": "Counter",
+      "item": [
+        {
+          "name": "Get Counter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/hits",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "hits"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Post Counter",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/hits",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "hits"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{API_URL}}/health",
+          "host": [
+            "{{API_URL}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "API_URL",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    }
+  ]
+}
