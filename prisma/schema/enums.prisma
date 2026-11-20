@@ -1,0 +1,18 @@
+enum Role {
+  PLAYER
+  OWNER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+// How the account was first created. Set once, never changed.
+// (Which login methods work today comes from password / googleId instead.)
+enum SignupMethod {
+  EMAIL // player: email + OTP signup
+  GOOGLE // player: first login with Google
+  INVITED // owner (application approved) or admin (created by an admin)
+}

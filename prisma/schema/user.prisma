@@ -1,0 +1,24 @@
+// Account and login data only, the same for every role. Personal details live in Profile.
+model User {
+  id                 String       @id @default(uuid())
+  email              String       @unique
+  // bcrypt hash; null for players who only use Google sign-in. Never returned by the API.
+  password           String?
+  // Google's permanent account id (`sub`), linked on the first Google login.
+  googleId           String?      @unique
+  role               Role         @default(PLAYER)
+  status             UserStatus   @default(ACTIVE)
+  // Set once at creation; no default, so every create has to say how the account was made.
+  signupMethod       SignupMethod
+  // True for owners and admins created with a temporary password.
+  mustChangePassword Boolean      @default(false)
+  passwordChangedAt  DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  profile Profile?
+
+  @@index([role, status])
+  @@map("users")
+}

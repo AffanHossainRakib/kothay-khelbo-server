@@ -1,0 +1,17 @@
+// Personal details, one row per user (1:1), shared by all roles.
+// Always created together with the user (nested create), so a user never exists without one.
+model Profile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  name          String
+  phone         String?
+  photoUrl      String?
+  // Cloudinary public_id, used to delete the old image when the photo is replaced. Null for a Google photo.
+  photoPublicId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
