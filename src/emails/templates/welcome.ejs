@@ -1,0 +1,78 @@
+<%# Data: name, ctaUrl, siteUrl, brand %>
+<h1
+  style="
+    margin: 0 0 16px 0;
+    font-size: 22px;
+    line-height: 30px;
+    font-weight: 600;
+    color: #111827;
+  "
+>
+  Welcome to Kothay Khelbo, <%= name %>
+</h1>
+<p style="margin: 0 0 16px 0">
+  Your account is ready. You can now check which turfs and courts are free
+  across Dhaka, book a slot and pay online. Your booking is confirmed as soon as
+  the payment goes through.
+</p>
+
+<table
+  role="presentation"
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  style="margin: 28px 0"
+>
+  <tr>
+    <td
+      bgcolor="<%= brand %>"
+      style="background-color: <%= brand %>; border-radius: 6px"
+    >
+      <a
+        href="<%= ctaUrl %>"
+        target="_blank"
+        style="
+          display: inline-block;
+          padding: 12px 22px;
+          font-size: 15px;
+          line-height: 20px;
+          font-weight: 600;
+          color: #ffffff;
+          text-decoration: none;
+        "
+        >Browse venues</a
+      >
+    </td>
+  </tr>
+</table>
+
+<p style="margin: 0 0 8px 0; font-weight: 600; color: #111827">
+  Booking takes three steps
+</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td valign="top" style="padding: 0 10px 6px 0; color: #6b7280">1.</td>
+    <td style="padding: 0 0 6px 0">Search by area, sport and date.</td>
+  </tr>
+  <tr>
+    <td valign="top" style="padding: 0 10px 6px 0; color: #6b7280">2.</td>
+    <td style="padding: 0 0 6px 0">
+      Pick a free hour and pay with bKash, Nagad or card.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" style="padding: 0 10px 0 0; color: #6b7280">3.</td>
+    <td>Show up and play. You'll find the booking in your dashboard.</td>
+  </tr>
+</table>
+
+<p style="margin: 28px 0 0 0">
+  Questions? Visit our
+  <a
+    href="<%= siteUrl %>/faq"
+    style="color: <%= brand %>; text-decoration: underline"
+    >help page</a
+  >
+  or reply to this email.
+</p>
+<p style="margin: 16px 0 0 0">The Kothay Khelbo team</p>

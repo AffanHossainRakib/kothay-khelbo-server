@@ -1,0 +1,47 @@
+<%# Shared frame for every email: logo, white card, plain footer.
+    Email clients ignore <style> blocks and most modern CSS, so this is tables + inline styles.
+    `brand` is the one accent colour (buttons, links), passed in from src/emails/index.ts. %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light">
+  <title><%= title %></title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f5f7; -webkit-text-size-adjust:100%;">
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;"><%= preheader %></div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f5f7;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+          <tr>
+            <td style="padding:0 0 24px 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:17px; font-weight:700; letter-spacing:-0.2px; color:#111827;">
+              Kothay Khelbo
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#ffffff" style="background-color:#ffffff; border:1px solid #e5e7eb; border-radius:8px; padding:40px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:15px; line-height:24px; color:#374151;">
+              <%- body %>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 4px 0 4px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; line-height:18px; color:#6b7280;">
+              <%= footerNote %>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:12px 4px 0 4px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; line-height:18px; color:#9ca3af;">
+              Kothay Khelbo &middot; Dhaka, Bangladesh &middot;
+              <a href="<%= siteUrl %>/faq" style="color:#6b7280; text-decoration:underline;">Help</a> &middot;
+              <a href="<%= siteUrl %>/contact" style="color:#6b7280; text-decoration:underline;">Contact</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
