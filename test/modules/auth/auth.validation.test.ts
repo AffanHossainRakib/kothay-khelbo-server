@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { authValidation } from "../../../src/modules/auth/auth.validation";
+
+const valid = {
+  name: "Rahim Uddin",
+  email: "rahim@example.com",
+  password: "khelbo123",
+  phone: "01712345678",
+};
+
+// Returns the paths of every failing field, e.g. ["password"].
+const failingPaths = (data: unknown) => {
+  const result = authValidation.register.safeParse(data);
+  return result.success ? [] : result.error.issues.map((i) => i.path.join("."));
+};
+
+test("T1: valid registration passes", () => {
+  assert.deepEqual(failingPaths(valid), []);
+});
+
+test("T1: each bad field fails at its own path", () => {
+  assert.deepEqual(failingPaths({ ...valid, email: "not-an-email" }), [
+    "email",
+  ]);
+  assert.deepEqual(failingPaths({ ...valid, password: "short1" }), [
+    "password",
+  ]);
+  assert.deepEqual(failingPaths({ ...valid, password: "nodigitshere" }), [
+    "password",
+  ]);
+  assert.deepEqual(failingPaths({ ...valid, password: "12345678" }), [
+    "password",
+  ]);
+  assert.deepEqual(failingPaths({ ...valid, phone: "01212345678" }), ["phone"]);
+  assert.deepEqual(failingPaths({ ...valid, phone: "0171234567" }), ["phone"]);
+});
+
+test("T1: a 73-character password is rejected (bcrypt limit is 72)", () => {
+  const p72 = `a1${"x".repeat(70)}`;
+  assert.deepEqual(failingPaths({ ...valid, password: p72 }), []);
+  assert.deepEqual(failingPaths({ ...valid, password: `${p72}x` }), [
+    "password",
+  ]);
+});
+
+test("T1: email is trimmed and lowercased", () => {
+  const result = authValidation.register.parse({
+    ...valid,
+    email: "  Rahim@Example.COM ",
+  });
+  assert.equal(result.email, "rahim@example.com");
+});
+
+test("T1: OTP must be exactly 6 digits", () => {
+  const ok = (otp: string) =>
+    authValidation.verifyEmail.safeParse({ email: valid.email, otp }).success;
+  assert.equal(ok("123456"), true);
+  assert.equal(ok("12345"), false);
+  assert.equal(ok("1234567"), false);
+  assert.equal(ok("12345a"), false);
+});
