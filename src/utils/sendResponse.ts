@@ -17,6 +17,7 @@ type TResponseData<T> = {
 export const sendResponse = <T>(res: Response, payload: TResponseData<T>) => {
   res.status(payload.statusCode).json({
     success: true,
+    statusCode: payload.statusCode,
     message: payload.message,
     data: payload.data,
     meta: payload.meta,

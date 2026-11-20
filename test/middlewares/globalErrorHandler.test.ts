@@ -33,6 +33,7 @@ test("T4: ZodError becomes 400 with one { path, message } per issue", () => {
   const { status, body } = run(result.error);
   assert.equal(status, 400);
   assert.equal(body?.success, false);
+  assert.equal(body?.statusCode, status);
   assert.equal(body?.message, "Validation failed");
   const errors = body?.errors as { path: string; message: string }[];
   assert.deepEqual(

@@ -51,6 +51,7 @@ export const globalErrorHandler = (
 
   res.status(statusCode).json({
     success: false,
+    statusCode,
     message,
     errors,
     ...(isProduction ? {} : { stack: error.stack }),

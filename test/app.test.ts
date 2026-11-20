@@ -29,6 +29,7 @@ test("T7: malformed JSON is a 400 in the error shape, not a 500", async () => {
   assert.equal(res.status, 400);
   const body = await res.json();
   assert.equal(body.success, false);
+  assert.equal(body.statusCode, res.status);
   assert.equal(typeof body.message, "string");
   assert.deepEqual(body.errors, []);
 });
@@ -38,6 +39,7 @@ test("T8: GET /api/v1/health returns the success shape", async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.success, true);
+  assert.equal(body.statusCode, res.status);
   assert.equal(typeof body.message, "string");
   assert.equal(body.data.status, "ok");
   assert.equal(typeof body.data.environment, "string");
@@ -50,6 +52,7 @@ test("T9: unknown route returns 404 in the error shape", async () => {
   assert.equal(res.status, 404);
   const body = await res.json();
   assert.equal(body.success, false);
+  assert.equal(body.statusCode, res.status);
   assert.equal(typeof body.message, "string");
   assert.deepEqual(body.errors, []);
 });
