@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import app from "./app";
 import config from "./config";
 import { prisma } from "./lib/prisma";
+import { getRedis } from "./lib/redis";
 
 let server: Server | undefined;
 
@@ -11,6 +12,10 @@ const main = async () => {
     // With a driver adapter $connect can be lazy; a real query proves the DB is reachable.
     await prisma.$queryRaw`SELECT 1`;
     console.log("Connected to the database successfully.");
+
+    // Fail at boot instead of on the first OTP. (On Vercel, getRedis() connects lazily instead.)
+    await getRedis();
+    console.log("Connected to Redis successfully.");
 
     server = app.listen(config.port, () => {
       console.log(`Server is listening on port ${config.port}`);

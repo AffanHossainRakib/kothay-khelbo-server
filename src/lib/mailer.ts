@@ -1,0 +1,21 @@
+import nodemailer from "nodemailer";
+import config from "../config";
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: config.smtp_user,
+    pass: config.smtp_pass,
+  },
+});
+
+// Always awaited by callers: on Vercel the function can freeze right after
+// the response is sent, so a fire-and-forget email might never leave.
+export const sendMail = async (to: string, subject: string, html: string) => {
+  await transporter.sendMail({
+    from: `"Kothay Khelbo" <${config.smtp_user}>`,
+    to,
+    subject,
+    html,
+  });
+};
