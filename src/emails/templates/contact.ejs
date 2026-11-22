@@ -1,0 +1,64 @@
+<%# Data: topicLabel, name, email, message. Sent to the team inbox, Reply-To is
+the sender. %>
+<h1
+  style="
+    margin: 0 0 16px 0;
+    font-size: 22px;
+    line-height: 30px;
+    font-weight: 600;
+    color: #111827;
+  "
+>
+  New message: <%= topicLabel %>
+</h1>
+
+<table
+  role="presentation"
+  width="100%"
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+  style="margin: 0 0 24px 0"
+>
+  <tr>
+    <td style="padding: 0 16px 6px 0; color: #6b7280; white-space: nowrap">
+      From
+    </td>
+    <td style="padding: 0 0 6px 0; color: #111827"><%= name %></td>
+  </tr>
+  <tr>
+    <td style="padding: 0 16px 0 0; color: #6b7280; white-space: nowrap">
+      Email
+    </td>
+    <td style="color: #111827"><%= email %></td>
+  </tr>
+</table>
+
+<table
+  role="presentation"
+  width="100%"
+  cellpadding="0"
+  cellspacing="0"
+  border="0"
+>
+  <tr>
+    <td
+      bgcolor="#f4f5f7"
+      style="
+        background-color: #f4f5f7;
+        border-radius: 6px;
+        padding: 16px 18px;
+        color: #111827;
+        white-space: pre-wrap;
+      "
+    >
+      <%= message %>
+    </td>
+  </tr>
+</table>
+
+<p
+  style="margin: 24px 0 0 0; font-size: 13px; line-height: 20px; color: #6b7280"
+>
+  Reply to this email to answer <%= name %> directly.
+</p>

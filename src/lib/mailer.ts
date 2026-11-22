@@ -11,11 +11,17 @@ const transporter = nodemailer.createTransport({
 
 // Always awaited by callers: on Vercel the function can freeze right after
 // the response is sent, so a fire-and-forget email might never leave.
-export const sendMail = async (to: string, subject: string, html: string) => {
+export const sendMail = async (
+  to: string,
+  subject: string,
+  html: string,
+  options: { replyTo?: string } = {},
+) => {
   await transporter.sendMail({
     from: `"Kothay Khelbo" <${config.smtp_user}>`,
     to,
     subject,
     html,
+    replyTo: options.replyTo,
   });
 };
