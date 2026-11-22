@@ -31,3 +31,10 @@ export const DEMO_ACCOUNTS: {
     role: "ADMIN",
   },
 ];
+
+const DEMO_EMAILS = new Set(DEMO_ACCOUNTS.map((account) => account.email));
+
+// Demo accounts are shared by everyone who watches the demo, so nobody may
+// change, reset or set their password (that would lock the next visitor out).
+export const isDemoEmail = (email: string) =>
+  DEMO_EMAILS.has(email.trim().toLowerCase());
