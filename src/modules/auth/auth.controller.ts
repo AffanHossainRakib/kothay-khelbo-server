@@ -72,6 +72,45 @@ const logout = catchAsync(async (_req: Request, res: Response) => {
   });
 });
 
+const changePassword = catchAsync(async (req: Request, res: Response) => {
+  const result = await authService.changePassword(req.user!.id, req.body);
+  setAuthCookies(res, result);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Password changed",
+    data: result,
+  });
+});
+
+const setPassword = catchAsync(async (req: Request, res: Response) => {
+  await authService.setPassword(req.user!.id, req.body.newPassword);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message:
+      "Password set. You can now also log in with your email and password.",
+    data: null,
+  });
+});
+
+const forgotPassword = catchAsync(async (req: Request, res: Response) => {
+  await authService.forgotPassword(req.body.email);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message:
+      "If an account uses this email, we sent it a 6-digit code. It expires in 10 minutes.",
+    data: null,
+  });
+});
+
+const resetPassword = catchAsync(async (req: Request, res: Response) => {
+  await authService.resetPassword(req.body);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Password reset. Log in with your new password.",
+    data: null,
+  });
+});
+
 export const authController = {
   register,
   verifyEmail,
@@ -79,4 +118,8 @@ export const authController = {
   refresh,
   googleLogin,
   logout,
+  changePassword,
+  setPassword,
+  forgotPassword,
+  resetPassword,
 };

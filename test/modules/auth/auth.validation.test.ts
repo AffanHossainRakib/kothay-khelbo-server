@@ -60,3 +60,50 @@ test("T1: OTP must be exactly 6 digits", () => {
   assert.equal(ok("1234567"), false);
   assert.equal(ok("12345a"), false);
 });
+
+// Feature 2 (account): password endpoints.
+const ok = (schema: keyof typeof authValidation, data: unknown) =>
+  authValidation[schema].safeParse(data).success;
+
+test("T1 (account): change password needs a new, valid, different password", () => {
+  assert.equal(
+    ok("changePassword", {
+      currentPassword: "old-pass1",
+      newPassword: "khelbo123",
+    }),
+    true,
+  );
+  assert.equal(
+    ok("changePassword", {
+      currentPassword: "khelbo123",
+      newPassword: "khelbo123",
+    }),
+    false,
+  );
+  assert.equal(
+    ok("changePassword", { currentPassword: "", newPassword: "khelbo123" }),
+    false,
+  );
+  assert.equal(
+    ok("changePassword", { currentPassword: "x", newPassword: "short1" }),
+    false,
+  );
+});
+
+test("T1 (account): reset needs email, a 6-digit code and a valid password", () => {
+  const reset = { email: "a@b.com", otp: "123456", newPassword: "khelbo123" };
+  assert.equal(ok("resetPassword", reset), true);
+  assert.equal(ok("resetPassword", { ...reset, otp: "12345" }), false);
+  assert.equal(
+    ok("resetPassword", { ...reset, newPassword: "nodigits" }),
+    false,
+  );
+  assert.equal(ok("resetPassword", { ...reset, email: "nope" }), false);
+});
+
+test("T1 (account): forgot and set password", () => {
+  assert.equal(ok("forgotPassword", { email: " A@B.com " }), true);
+  assert.equal(ok("forgotPassword", { email: "" }), false);
+  assert.equal(ok("setPassword", { newPassword: "khelbo123" }), true);
+  assert.equal(ok("setPassword", { newPassword: "12345678" }), false);
+});

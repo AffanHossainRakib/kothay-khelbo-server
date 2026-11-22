@@ -1,5 +1,6 @@
 import httpStatus from "http-status";
 import config from "../../config";
+import { isDemoEmail } from "../../constants/demoAccounts";
 import { sendWelcomeEmail } from "../../emails";
 import { AppError } from "../../errors/AppError";
 import { Prisma } from "../../generated/prisma/client";
@@ -14,9 +15,11 @@ import { issueOtp, verifyOtp } from "../../utils/otp";
 import { comparePassword, hashPassword } from "../../utils/password";
 import { userPublicSelect } from "../user/user.service";
 import type {
+  TChangePasswordPayload,
   TLoginPayload,
   TPendingRegistration,
   TRegisterPayload,
+  TResetPasswordPayload,
   TVerifyEmailPayload,
 } from "./auth.interface";
 
@@ -160,12 +163,20 @@ const refresh = async (refreshToken: string | undefined) => {
     );
   }
 
-  // Re-check the account, so a suspended or deleted user can't keep refreshing.
+  // Re-check the account, so a suspended or deleted user can't keep refreshing,
+  // and a refresh token from before a password change stops working.
   const user = await prisma.user.findUnique({
     where: { id: verified.data.userId },
-    select: { id: true, role: true, status: true, deletedAt: true },
+    select: {
+      id: true,
+      role: true,
+      status: true,
+      deletedAt: true,
+      mustChangePassword: true,
+      passwordChangedAt: true,
+    },
   });
-  const denied = checkAccess(user, []);
+  const denied = checkAccess(user, [], { issuedAt: verified.data.iat });
   if (denied) throw denied;
 
   return { accessToken: issueAccessToken(user!) };
@@ -228,10 +239,124 @@ const googleLogin = async (idToken: string) => {
   }
 };
 
+const demoLocked = () =>
+  new AppError(
+    httpStatus.FORBIDDEN,
+    "Demo accounts are shared, so their password can't be changed.",
+  );
+
+// Rounded down to the second, because a JWT's `iat` is in whole seconds.
+// Tokens issued before this moment are rejected (middlewares/auth.ts).
+const passwordChangedNow = () => new Date(Math.floor(Date.now() / 1000) * 1000);
+
+const findWithPassword = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, password: true },
+  });
+  if (!user) throw new AppError(httpStatus.NOT_FOUND, "User not found");
+  return user;
+};
+
+// Also the way out of a temporary password: clears mustChangePassword. Every
+// older token dies, so the caller gets a fresh pair (and fresh cookies).
+const changePassword = async (
+  userId: string,
+  { currentPassword, newPassword }: TChangePasswordPayload,
+) => {
+  const found = await findWithPassword(userId);
+  if (isDemoEmail(found.email)) throw demoLocked();
+  if (!found.password) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This account has no password yet. Set one from your profile instead.",
+    );
+  }
+  if (!(await comparePassword(currentPassword, found.password))) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Current password is incorrect");
+  }
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      password: await hashPassword(newPassword),
+      mustChangePassword: false,
+      passwordChangedAt: passwordChangedNow(),
+    },
+    select: userPublicSelect,
+  });
+  return { ...issueTokens(user), user };
+};
+
+// For a player who signed up with Google and has no password yet. Nothing to
+// invalidate (there was no password), so the current tokens stay valid.
+const setPassword = async (userId: string, newPassword: string) => {
+  const found = await findWithPassword(userId);
+  if (isDemoEmail(found.email)) throw demoLocked();
+  if (found.password) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This account already has a password. Use change password instead.",
+    );
+  }
+  await prisma.user.update({
+    where: { id: userId },
+    data: { password: await hashPassword(newPassword) },
+  });
+};
+
+// Always the same reply, so this can't be used to find out which emails have
+// accounts. That includes the 60-second cooldown (the page has its own timer)
+// and a mail failure: both are only logged.
+const forgotPassword = async (email: string) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { status: true, deletedAt: true },
+  });
+  if (!user || user.deletedAt || user.status !== "ACTIVE" || isDemoEmail(email))
+    return;
+
+  try {
+    await issueOtp("reset", email);
+  } catch (error) {
+    if (!(error instanceof AppError && error.statusCode === 429)) {
+      console.error(`Reset code for ${email} failed:`, error);
+    }
+  }
+};
+
+// The code proves the person owns the email, so this also clears a temporary
+// password and gives a Google-only player a password. Every old token dies.
+const resetPassword = async ({
+  email,
+  otp,
+  newPassword,
+}: TResetPasswordPayload) => {
+  if (isDemoEmail(email)) throw demoLocked();
+  await verifyOtp("reset", email, otp);
+
+  const updated = await prisma.user.updateMany({
+    where: { email, deletedAt: null },
+    data: {
+      password: await hashPassword(newPassword),
+      mustChangePassword: false,
+      passwordChangedAt: passwordChangedNow(),
+    },
+  });
+  if (updated.count === 0) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid or expired OTP");
+  }
+  await loginLockout.clearFailures(email);
+};
+
 export const authService = {
   register,
   verifyEmail,
   login,
   refresh,
   googleLogin,
+  changePassword,
+  setPassword,
+  forgotPassword,
+  resetPassword,
 };
