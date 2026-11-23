@@ -1,0 +1,39 @@
+// One payment per booking. A retry after a failed or cancelled attempt reuses
+// this row with a new tranId. Money is whole taka.
+model Payment {
+  id                String        @id @default(uuid())
+  bookingId         String        @unique
+  // Sent to SSLCommerz; a new one on every attempt.
+  tranId            String        @unique
+  amount            Int
+  // Snapshot of the rate when the payment was started, so a later change
+  // never alters past earnings.
+  commissionPercent Int
+  commission        Int
+  ownerEarning      Int
+  status            PaymentStatus @default(PENDING)
+  // From the SSLCommerz validation API.
+  valId             String?
+  bankTranId        String?
+  cardType          String?
+  // Raw validation response, kept for disputes.
+  gatewayResponse   Json?
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([status])
+  @@index([paidAt])
+  @@map("payments")
+}
+
+// The one row of platform settings (id is always 1).
+model Setting {
+  id                Int      @id @default(1)
+  commissionPercent Int      @default(10)
+  updatedAt         DateTime @updatedAt
+
+  @@map("settings")
+}
