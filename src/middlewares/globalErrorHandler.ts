@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
+import { MulterError } from "multer";
 import { ZodError } from "zod";
 import config from "../config";
 import { AppError } from "../errors/AppError";
@@ -37,6 +38,16 @@ export const globalErrorHandler = (
       path: issue.path.map(String).join("."),
       message: issue.message,
     }));
+  } else if (error instanceof MulterError) {
+    // Upload problems (file too large, too many files, unexpected field) are the client's fault.
+    statusCode = httpStatus.BAD_REQUEST;
+    message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "Photo must be 1 MB or smaller"
+        : error.code === "LIMIT_FILE_COUNT"
+          ? "Too many photos"
+          : error.message;
+    errors = [{ path: error.field ?? "file", message }];
   } else if (error instanceof AppError) {
     statusCode = error.statusCode;
     message = error.message;
