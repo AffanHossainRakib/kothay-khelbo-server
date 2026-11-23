@@ -17,7 +17,15 @@ model User {
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
-  profile Profile?
+  profile              Profile?
+  venues               Venue[]
+  auditLogs            AuditLog[]
+  reviewedApplications OwnerApplication[] @relation("ApplicationReviewer")
+  ownerApplication     OwnerApplication?  @relation("ApplicationOwner")
+  bookings             Booking[]
+  slotBlocks           SlotBlock[]
+  reviews              Review[]
+  reviewedRefunds      Refund[]           @relation("RefundReviewer")
 
   @@index([role, status])
   @@map("users")

@@ -1,0 +1,63 @@
+// A place with one or more fields. Only APPROVED, non-deleted venues are public.
+model Venue {
+  id              String      @id @default(uuid())
+  ownerId         String
+  name            String
+  description     String?
+  areaId          String
+  address         String
+  mapUrl          String?
+  // [{ url, publicId }], 1-3 photos. publicId is null for photos not stored in Cloudinary.
+  photos          Json
+  // Checked by Zod against a fixed list (FACILITIES in venue.validation.ts).
+  facilities      String[]
+  rules           String?
+  // Same hours every day. closeHour may go past midnight (6 -> 26 = 6 AM to 2 AM).
+  openHour        Int
+  closeHour       Int
+  status          VenueStatus @default(PENDING)
+  rejectionReason String?
+  // Cheapest base price among the venue's active fields, kept in step by the
+  // field service. Lets search sort by price (Prisma can't order by a relation's minimum).
+  minPrice        Int?
+  // Filled by reviews (feature 7). Used for "top rated" sorting.
+  ratingAvg       Float       @default(0)
+  ratingCount     Int         @default(0)
+  deletedAt       DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  owner       User              @relation(fields: [ownerId], references: [id])
+  area        Area              @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  fields      Field[]
+  reviews     Review[]
+  application OwnerApplication?
+
+  @@index([status, areaId])
+  @@index([ownerId])
+  @@map("venues")
+}
+
+// A bookable pitch or court inside a venue. Prices are whole taka per hour.
+model Field {
+  id        String    @id @default(uuid())
+  venueId   String
+  sportId   String
+  name      String
+  basePrice Int
+  // Used from 6 PM to closing and all day Friday/Saturday. Always >= basePrice.
+  peakPrice Int
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  venue         Venue          @relation(fields: [venueId], references: [id])
+  sport         Sport          @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  bookings      Booking[]
+  occupiedSlots OccupiedSlot[]
+  blocks        SlotBlock[]
+
+  @@index([venueId])
+  @@index([sportId])
+  @@map("fields")
+}

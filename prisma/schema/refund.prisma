@@ -1,0 +1,39 @@
+// A request to give a paid booking's money back: from a cancellation 24 h or
+// more before the start, or a payment that arrived after the hold ended and
+// the hours were taken. An admin approves (payment → REFUNDED) or rejects.
+model Refund {
+  id           String       @id @default(uuid())
+  bookingId    String       @unique
+  amount       Int
+  status       RefundStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  adminNote    String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  booking    Booking @relation(fields: [bookingId], references: [id])
+  reviewedBy User?   @relation("RefundReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@map("refunds")
+}
+
+// One review per COMPLETED booking. venueId is copied from the booking so a
+// venue's reviews are one indexed read. Rating 1-5 (CHECK in the migration).
+model Review {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  playerId  String
+  venueId   String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  player  User    @relation(fields: [playerId], references: [id])
+  venue   Venue   @relation(fields: [venueId], references: [id])
+
+  @@index([venueId, createdAt])
+  @@map("reviews")
+}

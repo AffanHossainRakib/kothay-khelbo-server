@@ -16,3 +16,64 @@ enum SignupMethod {
   GOOGLE // player: first login with Google
   INVITED // owner (application approved) or admin (created by an admin)
 }
+
+// Only APPROVED venues are public.
+enum VenueStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// A fixed list, so the admin audit-log filter can't contain typos.
+enum AuditAction {
+  OWNER_APPROVED
+  OWNER_REJECTED
+  VENUE_APPROVED
+  VENUE_REJECTED
+  ADMIN_CREATED
+  USER_SUSPENDED
+  USER_ACTIVATED
+  ROLE_CHANGED
+  BOOKING_CANCELLED
+  REFUND_APPROVED
+  REFUND_REJECTED
+  COMMISSION_CHANGED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// PENDING_PAYMENT → CONFIRMED → COMPLETED | NO_SHOW; PENDING_PAYMENT → EXPIRED | CANCELLED;
+// CONFIRMED → CANCELLED. Allowed moves live in src/modules/booking/booking.state.ts.
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
+enum BlockReason {
+  MAINTENANCE
+  OFFLINE_BOOKING
+}
+
+// PENDING → PAID (validated with SSLCommerz) | FAILED | CANCELLED; PAID → REFUNDED (feature 7).
+// A FAILED or CANCELLED payment can still become PAID on a retry.
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}

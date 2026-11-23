@@ -1,0 +1,76 @@
+// A player's booking of 1-3 consecutive hours on one field. While
+// PENDING_PAYMENT, the row itself is the 10-minute hold (expiresAt).
+model Booking {
+  id             String        @id @default(uuid())
+  playerId       String
+  fieldId        String
+  // Business date (Dhaka). Hours 24-29 are after midnight but belong to this date.
+  date           DateTime      @db.Date
+  startHour      Int
+  hours          Int
+  // Snapshot at booking time, so later price edits don't change it.
+  amount         Int
+  // [{ hour, price, isPeak }]
+  priceBreakdown Json
+  status         BookingStatus @default(PENDING_PAYMENT)
+  expiresAt      DateTime
+  cancelledAt    DateTime?
+  cancelReason   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  player        User           @relation(fields: [playerId], references: [id])
+  field         Field          @relation(fields: [fieldId], references: [id])
+  occupiedSlots OccupiedSlot[]
+  payment       Payment?
+  refund        Refund?
+  review        Review?
+
+  @@index([playerId, status])
+  @@index([fieldId, date])
+  @@index([status, expiresAt])
+  @@map("bookings")
+}
+
+// One row per TAKEN hour. The unique index is what makes double booking
+// impossible: a second row for the same field, date and hour is refused by
+// the database itself. Exactly one of bookingId / blockId is set (CHECK in
+// the migration).
+model OccupiedSlot {
+  id        String   @id @default(uuid())
+  fieldId   String
+  date      DateTime @db.Date
+  hour      Int
+  bookingId String?
+  blockId   String?
+  createdAt DateTime @default(now())
+
+  field   Field      @relation(fields: [fieldId], references: [id])
+  booking Booking?   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  block   SlotBlock? @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, date, hour])
+  @@index([bookingId])
+  @@index([blockId])
+  @@map("occupied_slots")
+}
+
+// Hours an owner took off sale (maintenance or a booking taken by phone).
+model SlotBlock {
+  id          String      @id @default(uuid())
+  fieldId     String
+  date        DateTime    @db.Date
+  startHour   Int
+  hours       Int
+  reason      BlockReason
+  note        String?
+  createdById String
+  createdAt   DateTime    @default(now())
+
+  field         Field          @relation(fields: [fieldId], references: [id])
+  createdBy     User           @relation(fields: [createdById], references: [id])
+  occupiedSlots OccupiedSlot[]
+
+  @@index([fieldId, date])
+  @@map("slot_blocks")
+}
