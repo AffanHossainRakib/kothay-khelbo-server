@@ -70,3 +70,14 @@ test("T6: unknown error hides details in production only", (t) => {
     config.node_env = original;
   }
 });
+
+test("T5 (account): a too-large upload becomes a readable 400", async () => {
+  const { MulterError } = await import("multer");
+  const { status, body } = run(new MulterError("LIMIT_FILE_SIZE", "photo"));
+  assert.equal(status, 400);
+  assert.equal(body?.statusCode, 400);
+  assert.equal(body?.message, "Photo must be 1 MB or smaller");
+  assert.deepEqual(body?.errors, [
+    { path: "photo", message: "Photo must be 1 MB or smaller" },
+  ]);
+});
