@@ -5,8 +5,7 @@ import { sendOtpEmail } from "../emails";
 import { AppError } from "../errors/AppError";
 import { getRedis } from "../lib/redis";
 
-// "register" now; "reset" and "owner-application" come with later features.
-export type OtpPurpose = "register";
+export type OtpPurpose = "register" | "reset" | "owner-application";
 
 const OTP_TTL_SECONDS = 10 * 60;
 const COOLDOWN_SECONDS = 60;
@@ -49,7 +48,7 @@ export const issueOtp = async (purpose: OtpPurpose, email: string) => {
     console.log(`[DEV] OTP for ${email} (${purpose}): ${code}`);
   }
 
-  await sendOtpEmail(email, code, OTP_TTL_SECONDS / 60);
+  await sendOtpEmail(email, code, OTP_TTL_SECONDS / 60, purpose);
 };
 
 // Throws unless the code matches. After 5 wrong tries the code is deleted,
