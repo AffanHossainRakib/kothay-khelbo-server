@@ -1,7 +1,0 @@
-// Temporary: one row per button click, used to smoke-test web app -> API -> Prisma Postgres.
-model ApiHit {
-  id    String   @id @default(uuid())
-  hitAt DateTime @default(now())
-
-  @@map("api_hits")
-}
