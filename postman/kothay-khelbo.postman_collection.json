@@ -7,45 +7,6 @@
   },
   "item": [
     {
-      "name": "Counter",
-      "item": [
-        {
-          "name": "Get Counter",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{API_URL}}/hits",
-              "host": [
-                "{{API_URL}}"
-              ],
-              "path": [
-                "hits"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Post Counter",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{API_URL}}/hits",
-              "host": [
-                "{{API_URL}}"
-              ],
-              "path": [
-                "hits"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
       "name": "Health",
       "request": {
         "method": "GET",
@@ -285,6 +246,160 @@
             "description": "Paste a Google ID token (from the frontend or the OAuth 2.0 Playground with our client ID). Creates or logs in a PLAYER; owner/admin emails get 403."
           },
           "response": []
+        },
+        {
+          "name": "Change password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the new tokens (the old ones stop working after a password change).",
+                  "const data = pm.response.json().data;",
+                  "if (data && data.accessToken) pm.collectionVariables.set(\"accessToken\", data.accessToken);",
+                  "if (data && data.refreshToken) pm.collectionVariables.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Temp@1234\",\n  \"newPassword\": \"MyNewPass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/change-password",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
+            },
+            "description": "Any logged-in user, and the only write allowed while a temporary password is active. Clears mustChangePassword, sets new cookies and returns new tokens; every older token now gets 401. Demo accounts get 403. Wrong current password or a Google-only account gets 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Set password (Google-only players)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"MyNewPass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/set-password",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "set-password"
+              ]
+            },
+            "description": "Players who signed up with Google and have no password yet. After this, email + password login works too. 400 if the account already has a password, 403 for demo accounts and non-players."
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot password (sends code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/forgot-password",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "Always the same 200 reply, whether or not the email has an account (so it can't be used to find accounts). Emails a 6-digit reset code if it does. Demo accounts never get a code."
+          },
+          "response": []
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"MyNewPass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/reset-password",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Code from the reset email + new password. Clears a temporary password too, and logs out every existing session (old tokens get 401). Wrong code: 400 (5 wrong tries delete the code)."
+          },
+          "response": []
         }
       ]
     },
@@ -314,6 +429,2236 @@
             "description": "Needs a logged-in user (run Login first)."
           },
           "response": []
+        },
+        {
+          "name": "Update my profile (name, phone)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Player\",\n  \"phone\": \"01711000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/users/me",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "JSON form: name and/or phone. Sending nothing gives 400 \"Nothing to update\"."
+          },
+          "response": []
+        },
+        {
+          "name": "Update my profile (photo upload)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Demo Player",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "01711000001",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPG, PNG or WebP, max 1 MB. Pick a file in Postman."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{API_URL}}/users/me",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Multipart: optional name, phone and photo. The photo goes to Cloudinary; the old one is deleted after the database update. Over 1 MB or another file type: 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Create admin (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nabila Rahman\",\n  \"email\": \"you+admin2@gmail.com\",\n  \"phone\": \"01712345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/users/admins",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "admins"
+              ]
+            },
+            "description": "Admin only. Creates an ADMIN with a temporary password (emailed; must be changed on first login) and writes an ADMIN_CREATED audit log. 409 if the email exists."
+          },
+          "response": []
+        },
+        {
+          "name": "List users (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/users?role=PLAYER&searchTerm=rafi&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "PLAYER"
+                },
+                {
+                  "key": "searchTerm",
+                  "value": "rafi"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Admin only. searchTerm (email or name), role (PLAYER, OWNER, ADMIN), status (ACTIVE, SUSPENDED), page, limit, sortBy (createdAt, email), sortOrder. Each user has isDemo."
+          },
+          "response": []
+        },
+        {
+          "name": "User by id (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/users/{{userId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Admin only. Public fields plus counts of bookings, venues and reviews."
+          },
+          "response": []
+        },
+        {
+          "name": "Suspend or activate a user (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/users/{{userId}}/status",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "status"
+              ]
+            },
+            "description": "Admin only. Not yourself and not the demo accounts (403). The auth middleware reads the status on every request, so a suspended user's tokens get 403 at once and login is refused. Writes USER_SUSPENDED / USER_ACTIVATED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change a user's role (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/users/{{userId}}/role",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}",
+                "role"
+              ]
+            },
+            "description": "Admin only. Not yourself and not the demo accounts. Takes effect on the user's next request. Writes ROLE_CHANGED with from/to.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"OWNER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Contact",
+      "description": "Public contact form. Emails the team inbox (CONTACT_INBOX); Reply-To is the sender.",
+      "item": [
+        {
+          "name": "Send a message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rafi Hasan\",\n  \"email\": \"{{testEmail}}\",\n  \"topic\": \"BOOKING\",\n  \"message\": \"My booking for Saturday 7 PM isn't showing in my dashboard.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/contact",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "contact"
+              ]
+            },
+            "description": "Public. topic: BOOKING | REFUND | LISTING | OTHER. message 10-2000 characters. 200 → the email is sent to CONTACT_INBOX."
+          },
+          "response": []
+        },
+        {
+          "name": "Send a message (invalid → 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"R\",\n  \"email\": \"not-an-email\",\n  \"topic\": \"BOOKING\",\n  \"message\": \"hi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/contact",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "contact"
+              ]
+            },
+            "description": "Shows the validation error shape: 400 with errors[] for name, email and message."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Areas",
+      "item": [
+        {
+          "name": "List areas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/areas",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "areas"
+              ]
+            },
+            "description": "Public. Each area includes venueCount (approved venues)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create area (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/areas",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "areas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mirpur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only. The slug is made from the name. 409 if the name exists."
+          },
+          "response": []
+        },
+        {
+          "name": "Rename area (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/areas/{{areaId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "areas",
+                "{{areaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mirpur\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete area (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/areas/{{areaId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "areas",
+                "{{areaId}}"
+              ]
+            },
+            "description": "Admin only. 409 while a venue uses it."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sports",
+      "item": [
+        {
+          "name": "List sports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/sports",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "sports"
+              ]
+            },
+            "description": "Public."
+          },
+          "response": []
+        },
+        {
+          "name": "Create sport (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/sports",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "sports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volleyball\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only. The slug is made from the name. 409 if the name exists."
+          },
+          "response": []
+        },
+        {
+          "name": "Rename sport (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/sports/{{sportId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "sports",
+                "{{sportId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Volleyball\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete sport (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/sports/{{sportId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "sports",
+                "{{sportId}}"
+              ]
+            },
+            "description": "Admin only. 409 while a field uses it."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Venues",
+      "item": [
+        {
+          "name": "Search venues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/venues?area=rampura,aftabnagar&sport=football&minPrice=1000&maxPrice=2500&sortBy=price&sortOrder=asc&searchTerm=&page=1&limit=9&date={{date}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues"
+              ],
+              "query": [
+                {
+                  "key": "area",
+                  "value": "rampura,aftabnagar"
+                },
+                {
+                  "key": "sport",
+                  "value": "football"
+                },
+                {
+                  "key": "minPrice",
+                  "value": "1000"
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "2500"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "price"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                },
+                {
+                  "key": "searchTerm",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "9"
+                },
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Public. APPROVED venues only. area/sport take comma-separated slugs. sortBy: price | rating | newest. Cached in Redis for 5 minutes: the X-Cache response header says HIT or MISS. Any venue/field change clears the cache. date (YYYY-MM-DD) keeps only venues with at least one free hour that day."
+          },
+          "response": []
+        },
+        {
+          "name": "Get venue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}"
+              ]
+            },
+            "description": "Public. Only APPROVED venues; others give 404."
+          },
+          "response": []
+        },
+        {
+          "name": "My venues (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/my",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "my"
+              ]
+            },
+            "description": "Owner only. Every status, with the rejection reason."
+          },
+          "response": []
+        },
+        {
+          "name": "My venue by id (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/my/{{venueId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "my",
+                "{{venueId}}"
+              ]
+            },
+            "description": "Owner only, own venue in any status. Another owner's venue gives 403."
+          },
+          "response": []
+        },
+        {
+          "name": "All venues (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/admin?status=PENDING&searchTerm=&page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "searchTerm",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Admin only. Pending first, with the owner's contact details."
+          },
+          "response": []
+        },
+        {
+          "name": "Create venue (owner, multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "data",
+                  "value": "{\"name\":\"Rampura Night Turf\",\"areaId\":\"{{areaId}}\",\"address\":\"House 12, Road 3, East Rampura\",\"description\":\"Rooftop 5-a-side turf.\",\"facilities\":[\"Floodlights\",\"Washroom\"],\"rules\":\"Turf shoes only.\",\"openHour\":6,\"closeHour\":26,\"fields\":[{\"name\":\"Field A\",\"sportId\":\"{{sportId}}\",\"basePrice\":1500,\"peakPrice\":2000}]}",
+                  "type": "text",
+                  "description": "The venue and its fields as JSON text."
+                },
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": [],
+                  "description": "1 to 3 photos (JPG, PNG or WebP, max 1 MB each). Pick files in Postman."
+                }
+              ]
+            },
+            "description": "Owner only. Starts PENDING; goes public after an admin approves it. Set areaId and sportId from List areas / List sports first."
+          },
+          "response": []
+        },
+        {
+          "name": "Update venue (owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Rooftop 5-a-side turf with new LED floodlights.\",\n  \"openHour\": 6,\n  \"closeHour\": 26\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Owner only, own venue. Any subset of the venue fields. Editing a REJECTED venue sends it back to PENDING."
+          },
+          "response": []
+        },
+        {
+          "name": "Replace venue photos (owner, multipart)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}/photos",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}",
+                "photos"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": [],
+                  "description": "1 to 3 photos. Replaces all current photos."
+                }
+              ]
+            },
+            "description": "Owner only. Old Cloudinary photos are deleted after the database points at the new ones."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete venue (owner)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}"
+              ]
+            },
+            "description": "Owner only. Soft delete (deletedAt)."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve or reject venue (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}/approval",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}",
+                "approval"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"reason\": \"The photos don't show the playing area.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only. status APPROVED or REJECTED; reason is required to reject. Writes an audit log."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Fields",
+      "item": [
+        {
+          "name": "Add field (owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}/fields",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}",
+                "fields"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Field C\",\n  \"sportId\": \"{{sportId}}\",\n  \"basePrice\": 1500,\n  \"peakPrice\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Owner only, own venue. Peak price must be at least the base price. Max 10 fields per venue."
+          },
+          "response": []
+        },
+        {
+          "name": "Update field (owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/fields/{{fieldId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "fields",
+                "{{fieldId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"basePrice\": 1900,\n  \"peakPrice\": 2500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Owner only. Any subset; the price rule is checked against the saved values."
+          },
+          "response": []
+        },
+        {
+          "name": "Remove field (owner)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/fields/{{fieldId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "fields",
+                "{{fieldId}}"
+              ]
+            },
+            "description": "Owner only. Soft delete. 409 for the venue's last field."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Owner applications",
+      "item": [
+        {
+          "name": "1. Send email code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications/otp",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications",
+                "otp"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{applicantEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Public. 409 if the email already has an account or a pending application. One code per minute."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Verify email code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications/verify",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{applicantEmail}}\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Public. Returns applicationToken (30 minutes). Copy it into the applicationToken variable."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Submit application (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "applicationToken",
+                  "value": "{{applicationToken}}",
+                  "type": "text"
+                },
+                {
+                  "key": "data",
+                  "value": "{\"owner\":{\"name\":\"Karim Uddin\",\"phone\":\"01811223344\",\"tradeLicenseNumber\":\"TRAD/DSCC/104552\"},\"venue\":{\"name\":\"Wari Night Turf\",\"areaId\":\"{{areaId}}\",\"address\":\"14 Rankin Street, Wari\",\"description\":\"Rooftop 5-a-side turf.\",\"facilities\":[\"Floodlights\",\"Washroom\"],\"rules\":\"Turf shoes only.\",\"openHour\":7,\"closeHour\":25,\"fields\":[{\"name\":\"Field A\",\"sportId\":\"{{sportId}}\",\"basePrice\":1400,\"peakPrice\":1900}]}}",
+                  "type": "text",
+                  "description": "Owner details and the first venue with its fields, as JSON."
+                },
+                {
+                  "key": "tradeLicense",
+                  "type": "file",
+                  "src": [],
+                  "description": "One image of the trade licence (max 1 MB)."
+                },
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": [],
+                  "description": "1 to 3 venue photos (max 1 MB each)."
+                }
+              ]
+            },
+            "description": "Public with the application token. Starts PENDING and emails a confirmation."
+          },
+          "response": []
+        },
+        {
+          "name": "List applications (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications?status=PENDING&page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Admin only. Pending first, oldest first. Each field includes sportName."
+          },
+          "response": []
+        },
+        {
+          "name": "Get application (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications/{{applicationId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve or reject application (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/owner-applications/{{applicationId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "owner-applications",
+                "{{applicationId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Admin only. APPROVED: one transaction creates the OWNER (temporary password, must change it), the APPROVED venue and fields, the audit log, and sends the login email; any failure creates nothing. REJECTED needs { reason } and emails it. A decided application gives 409."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Slots & blocks",
+      "item": [
+        {
+          "name": "Slots of a field on a date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/fields/{{fieldId}}/slots?date={{date}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "fields",
+                "{{fieldId}}",
+                "slots"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Public. Every opening hour with price, isPeak and status: free, held (someone is paying), booked, blocked or past. Holds that ran out are cleared first. Dates: today to 13 days ahead (YYYY-MM-DD, Dhaka)."
+          },
+          "response": []
+        },
+        {
+          "name": "Block hours (owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/fields/{{fieldId}}/blocks",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "fields",
+                "{{fieldId}}",
+                "blocks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{date}}\",\n  \"startHour\": 7,\n  \"hours\": 2,\n  \"reason\": \"MAINTENANCE\",\n  \"note\": \"Turf brushing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Owner only, own field. reason MAINTENANCE or OFFLINE_BOOKING. 409 if any hour is already held, booked or blocked."
+          },
+          "response": []
+        },
+        {
+          "name": "Upcoming blocks of a field (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/fields/{{fieldId}}/blocks?from={{date}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "fields",
+                "{{fieldId}}",
+                "blocks"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{date}}"
+                }
+              ]
+            },
+            "description": "Owner only."
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock (owner)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/blocks/{{blockId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "blocks",
+                "{{blockId}}"
+              ]
+            },
+            "description": "Owner only. The hours are free again."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Book hours (player)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fieldId\": \"{{fieldId}}\",\n  \"date\": \"{{date}}\",\n  \"startHour\": 19,\n  \"hours\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Player only. 1-3 consecutive hours inside opening hours, not started yet. Prices each hour on the server (peak from 6 PM and all day Fri/Sat). One transaction writes the PENDING_PAYMENT booking (expiresAt = now + 10 min) and one OccupiedSlot row per hour; if another request took any hour first, the unique index refuses it → 409."
+          },
+          "response": []
+        },
+        {
+          "name": "My bookings (player)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/my?status=&page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "my"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Player only. status: PENDING_PAYMENT, CONFIRMED, COMPLETED, CANCELLED, NO_SHOW, EXPIRED."
+          },
+          "response": []
+        },
+        {
+          "name": "Bookings for my venues (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/owner?date={{date}}&venueId=&fieldId=&status=&page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "owner"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "venueId",
+                  "value": ""
+                },
+                {
+                  "key": "fieldId",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Owner only. Includes the player's name and phone."
+          },
+          "response": []
+        },
+        {
+          "name": "Get booking",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/{{bookingId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}"
+              ]
+            },
+            "description": "The player who booked, the venue's owner, or an admin. Anyone else gets 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark played or no-show (owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/{{bookingId}}/status",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Owner only. COMPLETED or NO_SHOW, only from CONFIRMED and only after the first hour started. Other moves → 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Release an unpaid hold (player)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/{{bookingId}}/release",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}",
+                "release"
+              ]
+            },
+            "description": "Player only. PENDING_PAYMENT → CANCELLED; the hours are free again."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel booking (player)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/bookings/{{bookingId}}/cancel",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}",
+                "cancel"
+              ]
+            },
+            "description": "Player only, own CONFIRMED booking that hasn't started. 24 hours or more before the first hour: CANCELLED plus a PENDING refund request (full amount). Less than 24 hours: CANCELLED, no refund (the message says so). Frees the hours in the same transaction and writes a BOOKING_CANCELLED audit log. Body optional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Team couldn't make it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Start payment (player)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/payments/initiate",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "initiate"
+              ]
+            },
+            "description": "Player only, 5 per minute. The booking must be the player's own, PENDING_PAYMENT and inside its 10-minute hold. Creates or reuses the booking's one Payment with a new tranId, snapshots the commission rate from Setting, and starts an SSLCommerz session. Returns { tranId, gatewayUrl }: open gatewayUrl in a browser to pay (sandbox card 4111 1111 1111 1111, any future expiry, CVV 111, OTP 111111). 409 if already paid or the hold ended; 502 if the gateway refuses.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Success redirect (called by SSLCommerz)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/payments/success",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "success"
+              ]
+            },
+            "description": "Called by the player's browser coming back from SSLCommerz (form POST), not by the app. The API checks val_id with the SSLCommerz validation API (status, tran_id, amount, currency) and only then marks the payment PAID and the booking CONFIRMED in one transaction, then emails the player. Redirects (303) to the web app's /payment/success?tranId=. A made-up val_id is refused and redirects to /payment/cancel?reason=failed. Never rate limited.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "tran_id",
+                  "value": "{{tranId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "val_id",
+                  "value": "made-up-val-id",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "VALID",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fail redirect (called by SSLCommerz)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/payments/fail",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "fail"
+              ]
+            },
+            "description": "Called by SSLCommerz when the payment fails. A PENDING payment becomes FAILED; the hold stays until it runs out so the player can retry. Redirects to /payment/cancel?tranId=&reason=failed.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "tran_id",
+                  "value": "{{tranId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel redirect (called by SSLCommerz)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/payments/cancel",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "cancel"
+              ]
+            },
+            "description": "Called by SSLCommerz when the player cancels. A PENDING payment becomes CANCELLED; the hold stays. Redirects to /payment/cancel?tranId=&reason=cancelled.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "tran_id",
+                  "value": "{{tranId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "IPN (called by SSLCommerz)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/payments/ipn",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "ipn"
+              ]
+            },
+            "description": "Server-to-server notice from SSLCommerz, the source of truth even if the browser never comes back. status=VALID is validated exactly like the success redirect; FAILED/CANCELLED mark a pending payment. Idempotent: a second IPN for a PAID payment changes nothing and sends no second email. Always 200. Needs a public SERVER_URL (cloudflared tunnel locally).",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "tran_id",
+                  "value": "{{tranId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "val_id",
+                  "value": "<val_id from SSLCommerz>",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "VALID",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My payments (player)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/payments/my?page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "my"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Player only. The player's payment attempts, newest first. Filters: status (PENDING, PAID, FAILED, CANCELLED, REFUNDED), page, limit (max 50)."
+          },
+          "response": []
+        },
+        {
+          "name": "Payment by tranId (payer)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/payments/{{tranId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments",
+                "{{tranId}}"
+              ]
+            },
+            "description": "Player only, and only the payer (others get 404). Used by the success page while it waits for confirmation, and by the cancel page to show the remaining hold."
+          },
+          "response": []
+        },
+        {
+          "name": "All payments (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/payments?status=PAID&page=1&limit=20",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PAID"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Admin only. Every payment with amount, commission, commissionPercent and ownerEarning. Filters: status, searchTerm (tranId, player email or venue name), page, limit."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Refunds",
+      "item": [
+        {
+          "name": "Refund requests (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/refunds?status=PENDING&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "refunds"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Admin only. Filter status (PENDING, APPROVED, REJECTED), page, limit. Pending ones come oldest first."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve or reject a refund (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/refunds/{{refundId}}",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "refunds",
+                "{{refundId}}"
+              ]
+            },
+            "description": "Admin only. Approve: the payment becomes REFUNDED (money returned by hand in the sandbox). Reject: needs a note of at least 5 characters, emailed to the player. Writes REFUND_APPROVED / REFUND_REJECTED. A decided refund gives 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"note\": \"Cancelled after the venue was already prepared\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Review a completed booking (player)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/reviews",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "reviews"
+              ]
+            },
+            "description": "Player only, own COMPLETED booking. Rating 1-5, comment up to 500 characters. 400 if the booking isn't completed, 409 for a second review. Updates the venue's average rating and count in the same transaction.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"Clean turf and good lights\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Venue reviews (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/venues/{{venueId}}/reviews?page=1&limit=10",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Public. Newest first, with the reviewer's name and photo and the field played on. page, limit."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Admin dashboard stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/stats/admin?range=30d",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "stats",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "30d"
+                }
+              ]
+            },
+            "description": "Admin only. range = 7d, 30d (default) or 12m. Totals (paid bookings, revenue, commission, previous-period bookings and revenue, live venues), revenue per day or month (zero-filled, Dhaka time), bookings per area, top 5 venues by revenue, pending applications / venues / refunds. Cached in Redis for 5 minutes."
+          },
+          "response": []
+        },
+        {
+          "name": "Owner stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/stats/owner?year=2026",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "stats",
+                "owner"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                }
+              ]
+            },
+            "description": "Owner only, own venues. year (default this year): paid bookings, gross, commission, net, and the same by month; this month; today's schedule with player phone; counts of games to mark and venues waiting for approval."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Audit logs",
+      "item": [
+        {
+          "name": "Audit logs (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/audit-logs?action=COMMISSION_CHANGED&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "COMMISSION_CHANGED"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Admin only, newest first. Filters: action (e.g. ROLE_CHANGED, REFUND_APPROVED, COMMISSION_CHANGED), actorId, from and to (YYYY-MM-DD, Dhaka, both included), page, limit."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Commission rate (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/settings/commission",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "settings",
+                "commission"
+              ]
+            },
+            "description": "Admin only. The current commission percent."
+          },
+          "response": []
+        },
+        {
+          "name": "Change commission (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/settings/commission",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "settings",
+                "commission"
+              ]
+            },
+            "description": "Admin only. Whole percent 0-50. Applies to payments started afterwards (each payment keeps its own rate). Writes COMMISSION_CHANGED with from/to. 409 if unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commissionPercent\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Jobs",
+      "item": [
+        {
+          "name": "Sweep (cron)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cronSecret}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/jobs/sweep",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "jobs",
+                "sweep"
+              ]
+            },
+            "description": "Needs the header Authorization: Bearer {{cronSecret}} (set it below in Headers; Vercel Cron sends it daily at 2 AM Dhaka). Expires unpaid holds past 10 minutes (frees their hours) and marks CONFIRMED bookings whose last hour has ended as COMPLETED. Returns { expired, completed }. Running it again changes nothing. Never rate limited."
+          },
+          "response": []
         }
       ]
     }
@@ -338,6 +2683,73 @@
       "key": "testEmail",
       "value": "you+test1@gmail.com",
       "type": "string"
+    },
+    {
+      "key": "venueId",
+      "value": "a0000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "fieldId",
+      "value": "f0000000-0000-4000-8000-000000000101",
+      "type": "string"
+    },
+    {
+      "key": "areaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sportId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicantEmail",
+      "value": "you+owner1@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "applicationToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "blockId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "date",
+      "value": "2026-12-05",
+      "type": "string"
+    },
+    {
+      "key": "cronSecret",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tranId",
+      "value": ""
+    },
+    {
+      "key": "refundId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
     }
   ]
 }
