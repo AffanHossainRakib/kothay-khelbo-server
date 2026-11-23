@@ -20,6 +20,18 @@ const main = async () => {
     server = app.listen(config.port, () => {
       console.log(`Server is listening on port ${config.port}`);
     });
+    // e.g. EADDRINUSE when another copy is still running: say so and stop,
+    // instead of an unhandled error event.
+    server.on("error", async (error: NodeJS.ErrnoException) => {
+      console.error(
+        error.code === "EADDRINUSE"
+          ? `Port ${config.port} is already in use. Stop the other server first.`
+          : "Server error:",
+        error.code === "EADDRINUSE" ? "" : error,
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    });
   } catch (error) {
     console.error("Error starting the server:", error);
     await prisma.$disconnect();
