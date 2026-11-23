@@ -4,8 +4,21 @@
     {
       "src": "api/index.js",
       "use": "@vercel/node",
-      "config": { "includeFiles": ["src/emails/templates/**"] }
+      "config": {
+        "includeFiles": ["src/emails/templates/**"]
+      }
     }
   ],
-  "routes": [{ "src": "/(.*)", "dest": "api/index.js" }]
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "api/index.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/jobs/sweep",
+      "schedule": "0 20 * * *"
+    }
+  ]
 }
