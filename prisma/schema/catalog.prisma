@@ -1,0 +1,24 @@
+// Lookup lists managed by admins. The slug is what the web app puts in the
+// URL (/venues?area=rampura). Deleting one is blocked while a venue or field uses it.
+model Area {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  venues       Venue[]
+  applications OwnerApplication[]
+
+  @@map("areas")
+}
+
+model Sport {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  fields Field[]
+
+  @@map("sports")
+}
