@@ -7,6 +7,7 @@ import {
 import { AppError } from "../../errors/AppError";
 import type { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
+import { getRedis } from "../../lib/redis";
 import { jwtUtils } from "../../utils/jwt";
 import { issueOtp, verifyOtp } from "../../utils/otp";
 import { getPaginationParams } from "../../utils/pagination";
@@ -125,6 +126,29 @@ const submit = async (
   if (photos.length === 0) {
     throw new AppError(httpStatus.BAD_REQUEST, "Add at least one venue photo");
   }
+  // A double click sends this twice at the same moment, and both would pass the
+  // check below. The lock lets one through; it clears itself if we crash.
+  const redis = await getRedis();
+  const lockKey = `owner-application-submit:${email}`;
+  if (!(await redis.set(lockKey, "1", { NX: true, EX: 60 }))) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application is already being sent",
+    );
+  }
+  try {
+    return await save(email, { owner, venue }, licence, photos);
+  } finally {
+    await redis.del(lockKey);
+  }
+};
+
+const save = async (
+  email: string,
+  { owner, venue }: TApplicationSubmit,
+  licence: Express.Multer.File[],
+  photos: Express.Multer.File[],
+) => {
   await assertCanApply(email);
   await assertCatalogIds(
     venue.areaId,

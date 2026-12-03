@@ -90,6 +90,11 @@ const create = async (playerId: string, input: TReviewCreate) => {
 
 const listForVenue = async (venueId: string, query: TReviewList) => {
   const { page, limit, skip } = getPaginationParams(query);
+  const venue = await prisma.venue.findFirst({
+    where: { id: venueId, status: "APPROVED", deletedAt: null },
+    select: { id: true },
+  });
+  if (!venue) throw new AppError(httpStatus.NOT_FOUND, "Venue not found");
   const where = { venueId };
   const [rows, total] = await prisma.$transaction([
     prisma.review.findMany({
