@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
+import httpStatus from "http-status";
 import type { ZodType } from "zod";
+import { AppError } from "../errors/AppError";
 import { catchAsync } from "../utils/catchAsync";
 
 export type RequestSchema = {
@@ -21,6 +23,14 @@ declare global {
 export const validateRequest = (schema: RequestSchema) => {
   return catchAsync(
     async (req: Request, _res: Response, next: NextFunction) => {
+      // PostgreSQL can't store the NUL character: refuse it here for every
+      // endpoint. (JSON.stringify writes it as the 6 characters \u0000.)
+      if (JSON.stringify([req.body, req.query]).includes("\\u0000")) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "The text contains a character that isn't allowed",
+        );
+      }
       if (schema.body) {
         req.body = schema.body.parse(req.body);
       }

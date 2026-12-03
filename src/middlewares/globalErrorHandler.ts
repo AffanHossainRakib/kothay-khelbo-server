@@ -4,6 +4,7 @@ import { MulterError } from "multer";
 import { ZodError } from "zod";
 import config from "../config";
 import { AppError } from "../errors/AppError";
+import { Prisma } from "../generated/prisma/client";
 
 type TErrorSource = {
   path: string;
@@ -16,6 +17,24 @@ type THttpError = Error & {
   status?: number;
   expose?: boolean;
 };
+
+// Database errors that are the request's fault, not ours. Services catch the
+// ones that need their own wording; this covers the rest.
+const PRISMA_ERRORS: Record<string, { statusCode: number; message: string }> = {
+  P2002: { statusCode: httpStatus.CONFLICT, message: "This already exists" },
+  P2003: {
+    statusCode: httpStatus.BAD_REQUEST,
+    message: "Something you selected no longer exists. Choose again.",
+  },
+  P2025: {
+    statusCode: httpStatus.CONFLICT,
+    message: "This was just changed by someone else. Refresh and try again.",
+  },
+};
+
+// Multer throws a plain Error when the upload itself is cut off or malformed.
+const BAD_UPLOAD =
+  /^(Unexpected end of form|Malformed part header|Multipart: )/;
 
 export const globalErrorHandler = (
   err: unknown,
@@ -51,6 +70,14 @@ export const globalErrorHandler = (
   } else if (error instanceof AppError) {
     statusCode = error.statusCode;
     message = error.message;
+  } else if (
+    err instanceof Prisma.PrismaClientKnownRequestError &&
+    PRISMA_ERRORS[err.code]
+  ) {
+    ({ statusCode, message } = PRISMA_ERRORS[err.code]!);
+  } else if (BAD_UPLOAD.test(error.message)) {
+    statusCode = httpStatus.BAD_REQUEST;
+    message = "The upload is incomplete. Please try again.";
   } else if (error.expose && error.status) {
     statusCode = error.status;
     message = error.message;

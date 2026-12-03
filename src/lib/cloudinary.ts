@@ -1,5 +1,7 @@
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
+import httpStatus from "http-status";
 import config from "../config";
+import { AppError } from "../errors/AppError";
 
 cloudinary.config({
   cloud_name: config.cloudinary_cloud_name,
@@ -16,8 +18,21 @@ export const uploadImage = (buffer: Buffer, folder: string) =>
       .upload_stream(
         { folder: `kothay-khelbo/${folder}`, resource_type: "image" },
         (error, result?: UploadApiResponse) => {
-          if (error || !result)
-            return reject(error ?? new Error("Upload failed"));
+          if (error || !result) {
+            console.error("Cloudinary upload failed:", error);
+            // 400 = Cloudinary read the file and it isn't an image.
+            return reject(
+              error?.http_code === 400
+                ? new AppError(
+                    httpStatus.BAD_REQUEST,
+                    "That file isn't a valid image",
+                  )
+                : new AppError(
+                    httpStatus.BAD_GATEWAY,
+                    "Photo upload failed. Please try again.",
+                  ),
+            );
+          }
           resolve({ url: result.secure_url, publicId: result.public_id });
         },
       )

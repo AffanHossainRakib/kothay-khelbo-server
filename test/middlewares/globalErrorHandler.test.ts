@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import config from "../../src/config";
 import { AppError } from "../../src/errors/AppError";
+import { Prisma } from "../../src/generated/prisma/client";
 import { globalErrorHandler } from "../../src/middlewares/globalErrorHandler";
 
 // Minimal stand-in for Express's res: records the status and JSON body.
@@ -80,4 +81,24 @@ test("T5 (account): a too-large upload becomes a readable 400", async () => {
   assert.deepEqual(body?.errors, [
     { path: "photo", message: "Photo must be 1 MB or smaller" },
   ]);
+});
+
+test("Database errors caused by the request are 4xx, not 500", () => {
+  const db = (code: string) =>
+    run(
+      new Prisma.PrismaClientKnownRequestError("raw SQL details", {
+        code,
+        clientVersion: "7",
+      }),
+    );
+  assert.equal(db("P2002").status, 409); // already exists
+  assert.equal(db("P2003").status, 400); // points at a row that isn't there
+  assert.equal(db("P2025").status, 409); // changed by someone else meanwhile
+  assert.equal(db("P1001").status, 500); // database down is still our fault
+  assert.doesNotMatch(String(db("P2003").body?.message), /SQL/);
+});
+
+test("A cut-off upload is 400", () => {
+  assert.equal(run(new Error("Unexpected end of form")).status, 400);
+  assert.equal(run(new Error("Multipart: Boundary not found")).status, 400);
 });
