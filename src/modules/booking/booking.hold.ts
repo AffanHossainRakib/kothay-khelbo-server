@@ -26,10 +26,15 @@ export const expireStaleHolds = async (
   });
   if (stale.length === 0) return 0;
   const ids = stale.map((b) => b.id);
-  await tx.occupiedSlot.deleteMany({ where: { bookingId: { in: ids } } });
+  // Status first: a payment may confirm one of these right now. The update skips
+  // a booking that just became CONFIRMED, and the delete then frees the hours of
+  // EXPIRED ones only, so a paid booking never loses its hours.
   await tx.booking.updateMany({
     where: { id: { in: ids }, status: "PENDING_PAYMENT" },
     data: { status: "EXPIRED" },
+  });
+  await tx.occupiedSlot.deleteMany({
+    where: { booking: { id: { in: ids }, status: "EXPIRED" } },
   });
   return ids.length;
 };

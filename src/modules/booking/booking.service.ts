@@ -245,8 +245,9 @@ const setOwnerStatus = async (
       "You can mark a booking only after it has started",
     );
   }
+  // The status in `where`: if the player cancelled meanwhile, nothing matches (409).
   const updated = await prisma.booking.update({
-    where: { id },
+    where: { id, status: booking.status },
     data: { status },
     select: bookingSelect,
   });
@@ -269,9 +270,10 @@ const release = async (id: string, playerId: string) => {
     );
   }
   const updated = await prisma.$transaction(async (tx) => {
-    await tx.occupiedSlot.deleteMany({ where: { bookingId: id } });
-    return tx.booking.update({
-      where: { id },
+    // The status in `where`: if a payment confirmed it meanwhile, nothing
+    // matches, the request fails with 409 and the paid hours stay.
+    const released = await tx.booking.update({
+      where: { id, status: "PENDING_PAYMENT" },
       data: {
         status: "CANCELLED",
         cancelledAt: new Date(),
@@ -279,6 +281,8 @@ const release = async (id: string, playerId: string) => {
       },
       select: bookingSelect,
     });
+    await tx.occupiedSlot.deleteMany({ where: { bookingId: id } });
+    return released;
   });
   await clearVenueCache();
   return toView(updated);
@@ -320,6 +324,15 @@ const cancel = async (id: string, playerId: string, reason?: string) => {
     isRefundable(date, booking.startHour) && booking.payment?.status === "PAID";
 
   const updated = await prisma.$transaction(async (tx) => {
+    // Claim it first: of two cancels at once, only one still finds it CONFIRMED.
+    await tx.booking.update({
+      where: { id, status: "CONFIRMED" },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: new Date(),
+        cancelReason: reason || "Cancelled by the player",
+      },
+    });
     await tx.occupiedSlot.deleteMany({ where: { bookingId: id } });
     if (refund) {
       await tx.refund.create({
@@ -335,13 +348,8 @@ const cancel = async (id: string, playerId: string, reason?: string) => {
         meta: { refundRequested: refund, reason: reason ?? null },
       },
     });
-    return tx.booking.update({
+    return tx.booking.findUniqueOrThrow({
       where: { id },
-      data: {
-        status: "CANCELLED",
-        cancelledAt: new Date(),
-        cancelReason: reason || "Cancelled by the player",
-      },
       select: bookingSelect,
     });
   });

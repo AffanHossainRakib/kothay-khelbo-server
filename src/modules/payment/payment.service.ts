@@ -74,6 +74,7 @@ const initiate = async (playerId: string, bookingId: string) => {
 
   const gatewayUrl = await initSession({
     tranId,
+    bookingId,
     amount: booking.amount,
     productName: `${booking.field.venue.name}, ${booking.field.name}`,
     customer: {
@@ -99,12 +100,16 @@ const paidBookingSelect = {
 } satisfies Prisma.BookingSelect;
 
 type TPaidData = {
+  tranId: string;
   valId: string;
   bankTranId?: string;
   cardType?: string;
   gatewayResponse: Prisma.InputJsonValue;
   paidAt: Date;
 };
+
+// Nothing more happens to a payment in one of these states through a callback.
+const SETTLED: PaymentStatus[] = ["PAID", "REFUNDED"];
 
 // Marks the payment PAID and, if the hours can be had, the booking CONFIRMED,
 // all in one transaction. Returns what happened, or "duplicate" if another
@@ -116,25 +121,27 @@ const settle = async (
   retake: boolean,
 ) =>
   prisma.$transaction(async (tx) => {
-    // Only one caller can move it to PAID; the second one sees count 0.
+    // Only one caller can move it to PAID; the second one sees count 0. A
+    // refunded payment stays refunded, even if its callback is sent again.
     const { count } = await tx.payment.updateMany({
-      where: { id: paymentId, status: { not: "PAID" } },
+      where: { id: paymentId, status: { notIn: SETTLED } },
       data: { status: "PAID", ...paid },
     });
     if (count === 0) return "duplicate" as const;
+
+    // Still PENDING_PAYMENT: its OccupiedSlot rows are there, even if expiresAt
+    // has passed. Checked and changed in one query, so a hold that expires or is
+    // released at this very moment can't slip in between.
+    const claimed = await tx.booking.updateMany({
+      where: { id: bookingId, status: "PENDING_PAYMENT" },
+      data: { status: "CONFIRMED" },
+    });
+    if (claimed.count === 1) return "confirmed" as const;
 
     const booking = await tx.booking.findUniqueOrThrow({
       where: { id: bookingId },
       select: paidBookingSelect,
     });
-    if (booking.status === "PENDING_PAYMENT") {
-      // Its OccupiedSlot rows are still there, even if expiresAt has passed.
-      await tx.booking.update({
-        where: { id: bookingId },
-        data: { status: "CONFIRMED" },
-      });
-      return "confirmed" as const;
-    }
     if (booking.status === "EXPIRED" && retake) {
       assertTransition("EXPIRED", "CONFIRMED");
       const hours = hourRange(booking.startHour, booking.hours);
@@ -181,27 +188,44 @@ const confirm = async (
   valId?: string,
 ): Promise<TConfirmResult> => {
   if (!tranId || !valId) return { ok: false, tranId, reason: "missing" };
-  const payment = await prisma.payment.findUnique({
-    where: { tranId },
-    select: {
-      id: true,
-      tranId: true,
-      amount: true,
-      status: true,
-      bookingId: true,
-    },
-  });
-  if (!payment) return { ok: false, tranId, reason: "unknown" };
-  if (payment.status === "PAID") return { ok: true, tranId };
+  const select = {
+    id: true,
+    tranId: true,
+    amount: true,
+    status: true,
+    bookingId: true,
+  } satisfies Prisma.PaymentSelect;
+  let payment = await prisma.payment.findUnique({ where: { tranId }, select });
+  if (payment && SETTLED.includes(payment.status)) return { ok: true, tranId };
 
   const validation: TValidation = await validatePayment(valId);
-  const problem = checkValidation(validation, payment);
+  // Each "Pay" click replaces the tranId. With two gateway tabs open the player
+  // may pay in the older one, so find the payment by the booking id that
+  // SSLCommerz sends back with its (verified) answer.
+  if (!payment && validation.value_a) {
+    payment = await prisma.payment.findUnique({
+      where: { bookingId: validation.value_a },
+      select,
+    });
+  }
+  if (!payment) return { ok: false, tranId, reason: "unknown" };
+  if (SETTLED.includes(payment.status)) {
+    console.error(
+      `Payment ${tranId}: booking already paid as ${payment.tranId}. Return this money by hand.`,
+    );
+    return { ok: true, tranId: payment.tranId };
+  }
+  const problem = checkValidation(validation, {
+    tranId,
+    amount: payment.amount,
+  });
   if (problem) {
     console.warn(`Payment ${tranId} not confirmed: ${problem}`);
     return { ok: false, tranId, reason: "invalid" };
   }
 
   const paid: TPaidData = {
+    tranId,
     valId,
     bankTranId: validation.bank_tran_id,
     cardType: validation.card_type,

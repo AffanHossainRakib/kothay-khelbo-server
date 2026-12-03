@@ -11,6 +11,7 @@ const BASE = config.sslcz_is_live
 
 export type TSessionInput = {
   tranId: string;
+  bookingId: string;
   amount: number;
   productName: string;
   customer: { name: string; email: string; phone: string };
@@ -38,6 +39,8 @@ export const initSession = async (input: TSessionInput) => {
     shipping_method: "NO",
     product_name: input.productName,
     product_category: "Turf booking",
+    // Free field: comes back in the validation answer (see payment.service.ts).
+    value_a: input.bookingId,
     product_profile: "non-physical-goods",
   });
   const res = await fetch(`${BASE}/gwprocess/v4/api.php`, {
@@ -68,6 +71,7 @@ export type TValidation = {
   currency?: string;
   bank_tran_id?: string;
   card_type?: string;
+  value_a?: string; // our booking id
   [key: string]: unknown;
 };
 
