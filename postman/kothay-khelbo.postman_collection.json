@@ -19,7 +19,8 @@
           "path": [
             "health"
           ]
-        }
+        },
+        "description": "Shows that the API is running."
       },
       "response": []
     },
@@ -197,6 +198,25 @@
               ]
             },
             "description": "Returns a new access token (saved automatically)."
+          },
+          "response": []
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{API_URL}}/auth/logout",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Clears the login cookies."
           },
           "response": []
         },
@@ -2750,6 +2770,18 @@
     {
       "key": "userId",
       "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Always a bookable date: 3 days from now.",
+          "pm.collectionVariables.set(\"date\", new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));"
+        ]
+      }
     }
   ]
 }
