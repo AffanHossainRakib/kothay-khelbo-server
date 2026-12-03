@@ -93,7 +93,8 @@ erDiagram
 | Limit | Applies to |
 |---|---|
 | 100 per 15 min per visitor (300 with a token) | every `/api/v1` call |
-| 5 per 15 min | login, register, OTP, Google, password reset |
+| 5 **failed** per 15 min | login, Google (successful logins don't count) |
+| 5 per 15 min | register, OTP, password reset |
 | 10 per min per player | `POST /bookings` |
 | 5 per min per player | `POST /payments/initiate` |
 | 60 per min | `GET /venues` |

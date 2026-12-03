@@ -21,7 +21,7 @@ router.post(
 );
 router.post(
   "/login",
-  limiters.auth,
+  limiters.login,
   validateRequest({ body: authValidation.login }),
   authController.login,
 );
@@ -33,7 +33,7 @@ router.post(
 );
 router.post(
   "/google",
-  limiters.auth,
+  limiters.login,
   validateRequest({ body: authValidation.google }),
   authController.googleLogin,
 );
