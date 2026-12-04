@@ -10,7 +10,7 @@ This repo is the REST API (Programming Hero assignment B7A6). The web app is [ko
 |---|---|
 | Live API | https://api.kothaykhelbo.itsaffan.com/api/v1 |
 | Web app | https://kothaykhelbo.itsaffan.com |
-| API docs (Postman) | _link added after publishing_ |
+| API docs (Postman) | https://documenter.getpostman.com/view/45904896/2sBYPwZCWs |
 | Demo admin | `admin@kothaykhelbo.demo` / `Admin@1234` |
 | Demo owner | `owner@kothaykhelbo.demo` / `Owner@1234` |
 | Demo player | `player@kothaykhelbo.demo` / `Player@1234` |
