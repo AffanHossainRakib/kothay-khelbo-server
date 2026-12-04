@@ -1,3 +1,4 @@
+import { waitUntil } from "@vercel/functions";
 import httpStatus from "http-status";
 import { sendBookingConfirmedEmail, sendLatePaymentEmail } from "../../emails";
 import { AppError } from "../../errors/AppError";
@@ -263,13 +264,17 @@ const confirm = async (
     amount: booking.amount,
     tranId,
   };
-  // The payment is saved either way; a mail problem must not fail the callback.
-  try {
-    if (outcome === "confirmed") await sendBookingConfirmedEmail(email);
-    else await sendLatePaymentEmail(email);
-  } catch (error) {
-    console.error(`Payment ${tranId}: email not sent`, error);
-  }
+  // Gmail takes seconds, and the player's browser waits on this callback, so
+  // send in the background. waitUntil keeps the Vercel function alive until
+  // the mail is out; locally the promise just runs. A mail problem is logged,
+  // never failing the callback: the payment is saved either way.
+  const send =
+    outcome === "confirmed" ? sendBookingConfirmedEmail : sendLatePaymentEmail;
+  waitUntil(
+    send(email).catch((error) =>
+      console.error(`Payment ${tranId}: email not sent`, error),
+    ),
+  );
   return { ok: true, tranId };
 };
 

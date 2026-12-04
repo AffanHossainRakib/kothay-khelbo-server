@@ -9,8 +9,9 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Always awaited by callers: on Vercel the function can freeze right after
-// the response is sent, so a fire-and-forget email might never leave.
+// Await it, or wrap it in waitUntil (@vercel/functions): on Vercel the function
+// can freeze right after the response is sent, so a bare fire-and-forget email
+// might never leave.
 export const sendMail = async (
   to: string,
   subject: string,
